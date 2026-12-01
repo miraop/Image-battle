@@ -20,15 +20,20 @@ jobs:
         with:
           node-version: 22
 
+      - name: Extract website ZIP
+        run: unzip -q "image-battle-india (1).zip" -d project
+
       - name: Install packages
+        working-directory: project
         run: npm install
 
       - name: Build website
+        working-directory: project
         run: npm run build
 
       - name: Upload website
         uses: actions/upload-artifact@v4
         with:
           name: ibi-dist
-          path: dist/
+          path: project/dist/
           include-hidden-files: true

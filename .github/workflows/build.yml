@@ -1,0 +1,41 @@
+
+name: Build IMAGE BATTLE INDIA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract website ZIP
+        run: |
+          mkdir -p website
+          ZIP=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          unzip -q "$ZIP" -d website
+
+      - name: Install dependencies
+        working-directory: website
+        run: npm install
+
+      - name: Build website
+        working-directory: website
+        run: npm run build
+
+      - name: Upload website build
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-battle-india-dist
+          path: website/dist/

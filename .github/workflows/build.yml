@@ -1,11 +1,20 @@
 
-name: Build IMAGE BATTLE INDIA
+name: Build and Deploy IMAGE BATTLE INDIA
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -23,19 +32,35 @@ jobs:
       - name: Extract website ZIP
         run: |
           mkdir -p website
-          ZIP=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
-          unzip -q "$ZIP" -d website
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" -print -quit)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Website ZIP file not found"
+            exit 1
+          fi
+          unzip -q "$ZIP_FILE" -d website
 
       - name: Install dependencies
         working-directory: website
-        run: npm install
+        run: npm install --legacy-peer-deps
 
       - name: Build website
         working-directory: website
-        run: npm run build
+        run: npm run build -- --base=/Image-battle/
 
-      - name: Upload website build
-        uses: actions/upload-artifact@v4
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: image-battle-india-dist
-          path: website/dist/
+          path: website/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
